@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pin the editor background/foreground across all of flow's built-in themes.
+"""Pin the editor and bar backgrounds/foreground across flow's built-in themes.
 
 flow loads themes from ~/.config/flow/themes/*.json first and only falls back to
 its built-ins for names that dir does not already claim (Widget.zig get_themes).
@@ -11,7 +11,13 @@ The substitution is a colour remap, not a field assignment: every style whose
 colour equals the theme's own editor.bg becomes the new background, and likewise
 for editor.fg. That keeps the gutter, status bar, sidebar and panels in step
 with the text area instead of leaving them on the theme's original background,
-and it carries plain-text-coloured syntax tokens along too.
+and it carries plain-text-coloured syntax tokens along too. The status bar, tab
+bar and inactive tabs always use the pinned background, even when their original
+background differs from the editor background. Line numbers use the pinned text
+colour at alpha 51; comments, status-bar text and inactive tabs use it at alpha
+136. Comments always use regular text, with no bold or italic styling. Gutter backgrounds match the editor. Active/hovered tabs and the mode
+widget use opaque pinned text on HIGHLIGHT_BG; the scrollbar thumb and current
+line highlight use HIGHLIGHT_BG too.
 
 The 16 ansi_* entries and ansi_palette are left alone -- those are the embedded
 terminal's palette, where red must stay red.
@@ -29,8 +35,9 @@ import re
 import sys
 import tarfile
 
-DEFAULT_BG = "#111111"
+DEFAULT_BG = "#121212"
 DEFAULT_FG = "#A0A0A0"
+HIGHLIGHT_BG = "#202020"
 THEME_DIR = os.path.expanduser("~/.config/flow/themes")
 CACHE_GLOB = os.path.expanduser("~/.cache/zig/p/flow_themes-*.tar.gz")
 
@@ -162,7 +169,7 @@ STYLE_FIELDS = (
     "statusbar statusbar_hover scrollbar scrollbar_hover scrollbar_active sidebar "
     "panel input input_border input_placeholder input_option_active "
     "input_option_hover tab_active tab_inactive tab_selected "
-    "tab_unfocused_active tab_unfocused_inactive"
+    "tab_unfocused_active tab_unfocused_inactive tab_bar"
 ).split()
 
 ANSI_FIELDS = [
@@ -210,6 +217,28 @@ def to_custom_theme(theme: dict, scopes: list[str], bg: str, fg: str) -> dict:
     for field in STYLE_FIELDS:
         if field in theme:
             out[field] = style_json(theme[field], remap)
+    # Older themes omit tab_bar; Flow falls back to tab_inactive for it.
+    if "tab_bar" not in out and "tab_inactive" in out:
+        out["tab_bar"] = out["tab_inactive"].copy()
+    for field in ("editor_gutter", "editor_gutter_active"):
+        if field in out:
+            out[field]["fg"] = {"color": fg, "alpha": 51}
+            out[field]["bg"] = {"color": bg, "alpha": 0xFF}
+    if "editor_line_highlight" in out:
+        out["editor_line_highlight"]["bg"] = {"color": HIGHLIGHT_BG, "alpha": 0xFF}
+    for field in ("scrollbar", "scrollbar_hover", "scrollbar_active"):
+        if field in out:
+            out[field]["fg"] = {"color": HIGHLIGHT_BG, "alpha": 0xFF}
+            out[field]["bg"] = {"color": bg, "alpha": 0xFF}
+    for field in ("statusbar", "tab_bar", "tab_inactive", "tab_unfocused_inactive"):
+        if field in out:
+            out[field]["fg"] = {"color": fg, "alpha": 136}
+            out[field]["bg"] = {"color": bg, "alpha": 0xFF}
+    # The fancy mode widget uses statusbar_hover as its normal style.
+    for field in ("statusbar_hover", "tab_active", "tab_selected", "tab_unfocused_active"):
+        if field in out:
+            out[field]["fg"] = {"color": fg, "alpha": 0xFF}
+            out[field]["bg"] = {"color": HIGHLIGHT_BG, "alpha": 0xFF}
     for field in ANSI_FIELDS:
         out[field] = color_json(theme[field], {})  # terminal palette kept as-is
     out["ansi_palette"] = theme["ansi_palette"]
@@ -219,6 +248,11 @@ def to_custom_theme(theme: dict, scopes: list[str], bg: str, fg: str) -> dict:
         for token in theme["tokens"]
         if token["id"] < len(scopes)
     ]
+    for token in out["tokens"]:
+        # Include comment punctuation and language-specific comment scopes.
+        if "comment" in token["scope"].split("."):
+            token["style"]["fg"] = {"color": fg, "alpha": 136}
+            token["style"]["fs"] = "normal"
     return out
 
 

@@ -2,51 +2,14 @@
 set -o pipefail
 
 copy_clipboard() {
-    python3 -c '
-import base64
-import subprocess
-import sys
-
-api = "hl.plugin.clipboard_bridge."
-token = None
-
-def call(code, result=False):
-    process = subprocess.run(["hyprctl", "repl" if result else "eval", code], capture_output=True, text=True)
-    if process.returncode or process.stdout.startswith("error:"):
-        raise RuntimeError(process.stdout.strip() or process.stderr.strip() or "hyprctl failed")
-    return process.stdout.strip()
-
-try:
-    mime = "\"" + "".join("\\%03d" % byte for byte in sys.argv[1].encode()) + "\""
-    reply = call(api + "begin_copy(" + mime + ")", result=True)
-    if not reply.isdecimal():
-        raise RuntimeError("unexpected upload ID: " + reply)
-    token = reply
-    while True:
-        chunk = sys.stdin.buffer.read(48 * 1024)
-        if not chunk:
-            break
-        encoded = base64.b64encode(chunk).decode("ascii")
-        call(api + "append_copy(" + token + ",\"" + encoded + "\")")
-    call(api + "finish_copy(" + token + ")")
-    token = None
-except (OSError, RuntimeError, KeyboardInterrupt) as error:
-    print("clipboard_bridge: " + str(error), file=sys.stderr)
-    sys.exit(1)
-finally:
-    if token is not None:
-        try:
-            call(api + "cancel_copy(" + token + ")")
-        except (OSError, RuntimeError):
-            pass
-' "${1:-text/plain;charset=utf-8}"
+    clip-bridge -cp --type "${1:-text/plain;charset=utf-8}"
 }
 
 self=$(realpath -- "$0")
-if [ -z "${CLIPHIST_IMAGE_CACHE:-}" ]; then
-    CLIPHIST_IMAGE_CACHE=$(mktemp -d "${TMPDIR:-/tmp}/cliphist-images.XXXXXX") || exit 1
-    export CLIPHIST_IMAGE_CACHE
-    trap 'rm -rf -- "$CLIPHIST_IMAGE_CACHE"' EXIT
+if [ -z "${CLIPVAULT_IMAGE_CACHE:-}" ]; then
+    CLIPVAULT_IMAGE_CACHE=$(mktemp -d "${TMPDIR:-/tmp}/clipvault-images.XXXXXX") || exit 1
+    export CLIPVAULT_IMAGE_CACHE
+    trap 'rm -rf -- "$CLIPVAULT_IMAGE_CACHE"' EXIT
 fi
 
 _footer=$' \033[38;2;160;160;160mTAB\033[36m select   \033[38;2;160;160;160mCTRL+S\033[36m save   \033[38;2;160;160;160mCTRL+E\033[36m edit   \033[38;2;160;160;160mCTRL+D\033[36m drag   \033[38;2;160;160;160mRIGHT\033[36m open   \033[38;2;160;160;160mDEL\033[36m delete   \033[38;2;160;160;160mENTER\033[36m copy\033[m '
@@ -63,7 +26,7 @@ export FZF_DEFAULT_OPTS="$FZF_DEFAULT_OPTS
   --scroll-off 7
   --info=right
   --border
-  --border-label ' CLIPHIST IMAGES '
+  --border-label ' CLIPVAULT IMAGES '
   --info-command='echo -e \"\$FZF_POS/\$FZF_MATCH_COUNT(\$FZF_SELECT_COUNT)\"'
   --footer-border 'none'
   --pointer '>'
@@ -80,15 +43,15 @@ export FZF_DEFAULT_OPTS="$FZF_DEFAULT_OPTS
 image_path() {
     local id="$1" temp
     [[ $id =~ ^[0-9]+$ ]] || return 1
-    if [ ! -f "$CLIPHIST_IMAGE_CACHE/$id" ]; then
-        temp=$(mktemp "$CLIPHIST_IMAGE_CACHE/$id.XXXXXX") || return 1
-        if ! printf '%s' "$id" | cliphist decode > "$temp"; then
+    if [ ! -f "$CLIPVAULT_IMAGE_CACHE/$id" ]; then
+        temp=$(mktemp "$CLIPVAULT_IMAGE_CACHE/$id.XXXXXX") || return 1
+        if ! clipvault get "$id" > "$temp"; then
             rm -f -- "$temp"
             return 1
         fi
-        mv -f -- "$temp" "$CLIPHIST_IMAGE_CACHE/$id" || return 1
+        mv -f -- "$temp" "$CLIPVAULT_IMAGE_CACHE/$id" || return 1
     fi
-    printf '%s' "$CLIPHIST_IMAGE_CACHE/$id"
+    printf '%s' "$CLIPVAULT_IMAGE_CACHE/$id"
 }
 
 image_ext() {
@@ -101,33 +64,32 @@ image_ext() {
 }
 
 list_images() {
-    local help
-    help=$(cliphist --help 2>&1)
-    if [[ $help == *-fields* ]]; then
-        cliphist list -fields id,mime,format,timestamp,preview
-    else
-        # Older cliphist has image metadata in previews, but no copy timestamps.
-        cliphist list | awk -F '\t' '{ print $1 "\t\t\t\t" $2 }'
-    fi | awk -F '\t' -v now="$(date +%s)" '
-        $2 ~ /^image\// || $3 != "" || $5 ~ /^\[\[ binary data / {
-            dims = "?"; size = "?"; ext = $3; ago = "?"
-            if (ext == "") { ext = $2; sub(/^image\//, "", ext); sub(/\+.*/, "", ext) }
-            if ($5 ~ /^\[\[ binary data /) {
-                description = $5
-                sub(/^\[\[ binary data /, "", description)
-                sub(/ \]\]$/, "", description)
-                n = split(description, parts, " ")
-                dims = parts[n]; ext = parts[n-1]; size = parts[1]
-                for (i = 2; i < n-1; i++) size = size " " parts[i]
+    # Binary previews contain the MIME and dimensions. Keep them intact even
+    # when CLIPVAULT_MAX_PREVIEW_WIDTH is set lower for text previews.
+    clipvault list --fields id,size,last-updated,preview --max-preview-width 100 | awk -F '\t' -v now="$(date +%s)" '
+        $4 ~ /^\[\[ binary data [^ ]+ image\// {
+            description = $4
+            sub(/^\[\[ binary data /, "", description)
+            sub(/ \]\]$/, "", description)
+            split(description, parts, " ")
+            ext = parts[2]
+            sub(/^image\//, "", ext)
+            sub(/\+.*/, "", ext)
+            dims = parts[3] ~ /^[0-9]+x[0-9]+$/ ? parts[3] : "?"
+            ago = "?"
+            if ($3 ~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$/) {
+                stamp = $3
+                gsub(/[-:TZ]/, " ", stamp)
+                copied = mktime(stamp, 1)
+                if (copied >= 0) {
+                    age = now - copied
+                    if (age < 60) ago = "now"
+                    else if (age < 3600) ago = int(age / 60) "m ago"
+                    else if (age < 86400) ago = int(age / 3600) "h ago"
+                    else ago = int(age / 86400) "d ago"
+                }
             }
-            if ($4 ~ /^[0-9]+$/ && $4 > 0) {
-                age = now - $4
-                if (age < 60) ago = "now"
-                else if (age < 3600) ago = int(age / 60) "m ago"
-                else if (age < 86400) ago = int(age / 3600) "h ago"
-                else ago = int(age / 86400) "d ago"
-            }
-            printf "%s\t%-10s %-14s %s\n", $1, dims, size " " ext, ago
+            printf "%s\t%-10s %-14s %s\n", $1, dims, $2 " " ext, ago
         }'
 }
 
@@ -135,7 +97,7 @@ list_images() {
 # their data. An opener can return before the viewer has read its file.
 export_images() {
     local id path ext index=0
-    exported_dir=$(mktemp -d "$1/cliphist-export.XXXXXX") || return 1
+    exported_dir=$(mktemp -d "$1/clipvault-export.XXXXXX") || return 1
     shift
     exported_files=()
     for id in "$@"; do
@@ -174,9 +136,10 @@ case "${1:-}" in
         ;;
     --delete)
         shift
-        printf '%s\n' "$@" | cliphist delete || exit 1
         for id in "$@"; do
-            [[ $id =~ ^[0-9]+$ ]] && rm -f -- "$CLIPHIST_IMAGE_CACHE/$id"
+            [[ $id =~ ^[0-9]+$ ]] || exit 1
+            clipvault delete "$id" || exit 1
+            rm -f -- "$CLIPVAULT_IMAGE_CACHE/$id"
         done
         ;;
     --edit)

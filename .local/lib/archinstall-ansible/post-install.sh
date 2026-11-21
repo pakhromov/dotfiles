@@ -106,6 +106,8 @@ EOF
 d=$(mktemp -d) && printf "[org/gnome/desktop/interface]\ngtk-theme='Materia-dark-compact'\ncursor-theme='LiOSV'\ncursor-size=24\nfont-name='ComicShannsLigaMod Nerd Font 12'\n" > "$d/settings" && mkdir -p ~/.config/dconf && dconf compile ~/.config/dconf/user "$d" && rm -r "$d"
 
 sudo cp -rT "$DOTFILES/root" /
+sudo groupadd -f uinput
+sudo usermod -aG uinput "$USER"
 
 if (( ${#errors[@]} )); then
     printf '%s\n' "${errors[@]}" >&2

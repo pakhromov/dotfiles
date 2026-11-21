@@ -1,5 +1,6 @@
 font-family = ComicShannsLigaMod Nerd Font
-font-size = 13
+font-size = 13.2
+renderer = vulkan
 theme = Kitty
 background-opacity = 1.0
 window-padding-x = 0

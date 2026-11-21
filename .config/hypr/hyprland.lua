@@ -1,3 +1,44 @@
+hl.env("PATH", os.getenv("HOME") .. "/.local/bin:" .. os.getenv("PATH"))
+hl.env("XCURSOR_SIZE",    "24")
+hl.env("XCURSOR_THEME",   "LiOSV")
+--hl.env("HYPRCURSOR_THEME", "Hackneyed Cursors")
+--hl.env("HYPRCURSOR_SIZE", "24")
+
+hl.env("XDG_CONFIG_HOME", os.getenv("HOME") .. "/.config")
+hl.env("XDG_DATA_HOME", os.getenv("HOME") .. "/.local/share")
+hl.env("XDG_CACHE_HOME", os.getenv("HOME") .. "/.cache")
+hl.env("XDG_STATE_HOME", os.getenv("HOME") .. "/.local/state")
+hl.env("EDITOR", "subl")
+--hl.env("EDITOR", "flow-open")
+hl.env("VISUAL", os.getenv("EDITOR"))
+hl.env("TERMINAL", "kitty")
+hl.env("BROWSER", "vivaldi")
+hl.env("XCURSOR_SIZE", "24")
+
+hl.env("ZDOTDIR", os.getenv("XDG_CONFIG_HOME") .. "/zsh")
+hl.env("GTK2_RC_FILES", os.getenv("XDG_CONFIG_HOME") .. "/gtk-2.0/gtkrc")
+hl.env("TERMINFO", os.getenv("XDG_DATA_HOME") .. "/terminfo")
+hl.env("TERMINFO_DIRS", os.getenv("XDG_DATA_HOME") .. "/terminfo:/usr/share/terminfo")
+hl.env("CODEX_HOME", os.getenv("XDG_CONFIG_HOME") .. "/codex")
+hl.env("CARGO_HOME", os.getenv("XDG_DATA_HOME") .. "/cargo")
+hl.env("NPM_CONFIG_USERCONFIG", os.getenv("XDG_CONFIG_HOME") .. "/npm/npmrc")
+hl.env("WGETRC", os.getenv("XDG_CONFIG_HOME") .. "/wgetrc")
+
+hl.env("NO_AT_BRIDGE", "1")
+hl.env("LIBVIRT_DEFAULT_URI", "qemu:///system")
+
+hl.env("GBM_BACKEND", "nvidia-drm")
+hl.env("NVD_BACKEND", "direct")
+hl.env("LIBVA_DRIVER_NAME", "nvidia")
+hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
+hl.env("MOZ_DISABLE_RDD_SANDBOX", "1")
+hl.env("CUDA_DISABLE_PERF_BOOST", "1")
+hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
+hl.env("VIVALDI_FFMPEG_AUTO", "0")
+hl.env("WEBKIT_DISABLE_DMABUF_RENDERER", "1")
+hl.env("__GL_GSYNC_ALLOWED", "0")
+hl.env("__GL_VRR_ALLOWED", "0")
+
 --------------
 ---- DBUS ----
 --------------
@@ -68,27 +109,16 @@ end
 ------------------
 
 hl.monitor({ output = "DP-2",  mode = "1920x1080@144", position = "0x0", scale = 1 })
+--hl.monitor({ output = "eDP-1",  mode = "1920x1080@144", position = "0x1080", scale = 1 })
 hl.monitor({ output = "eDP-1", disabled = true })
---hl.monitor({ output = "eDP-1",  mode = "1920x1080@144", position = "0x1080", scale = 1})
 
 
 --------------------
 ---- WORKSPACES ----
 --------------------
 
--- wayfire.ini had vwidth/vheight = 3, i.e. a fixed 3x3 grid addressed as "RC"
--- (row, column, 1-based). Hyprland workspaces are plain integers, and
--- hyprtasking's grid assigns slots dynamically (grid.cpp refresh_workspace_cache:
--- workspace rules sorted by id first, then live workspaces sorted by id, each
--- taking the next free slot in y-major order). Declaring all 9 as persistent
--- pins that mapping so it cannot drift as workspaces come and go:
---
---     workspace N  ->  x = (N-1) % 3, y = (N-1) / 3
---     wayfire RC   ->  N = (R-1)*3 + C
---
---     11=1  12=2  13=3
---     21=4  22=5  23=6
---     31=7  32=8  33=9
+-- A fixed 3x3 grid
+
 for i = 1, 9 do
     hl.workspace_rule({ workspace = tostring(i), persistent = true, monitor = "DP-2" })
 end
@@ -110,19 +140,20 @@ end
 -- Window rules are unaffected. Exec rules match the inherited HL_EXEC_RULE_TOKEN
 -- environment variable (WindowRule.cpp:461), not the pid, and env survives the
 -- fork - verified: a setsid-detached window still honoured its exec workspace.
-local function detach(cmd)
-    return "setsid -f sh -c '" .. cmd:gsub("'", "'\\''") .. "'"
-end
 
-local _dsp_exec_cmd = hl.dsp.exec_cmd
-hl.dsp.exec_cmd = function(cmd, rules)
-    return _dsp_exec_cmd(detach(cmd), rules)
-end
-
-local _exec_cmd = hl.exec_cmd
-hl.exec_cmd = function(cmd)
-    return _exec_cmd(detach(cmd))
-end
+--local function detach(cmd)
+--    return "setsid -f sh -c '" .. cmd:gsub("'", "'\\''") .. "'"
+--end
+--
+--local _dsp_exec_cmd = hl.dsp.exec_cmd
+--hl.dsp.exec_cmd = function(cmd, rules)
+--    return _dsp_exec_cmd(detach(cmd), rules)
+--end
+--
+--local _exec_cmd = hl.exec_cmd
+--hl.exec_cmd = function(cmd)
+--    return _exec_cmd(detach(cmd))
+--end
 
 
 -------------------
@@ -130,45 +161,14 @@ end
 -------------------
 
 hl.on("hyprland.start", function()
-    -- Publish the display environment before other startup commands can ask
-    -- D-Bus to activate applications. This updates D-Bus directly.
     update_dbus_environment()
-
-    -- Plugins load AFTER the config has been parsed, so the plugin.* keys in
-    -- hl.config() below are unknown at parse time and Hyprland raises the error
-    -- overlay ("unknown config key 'plugin.hyprtasking.*'"). The plugin works
-    -- regardless - it registers its keys on load - but the overlay keeps showing
-    -- the stale parse errors. Chain the loads and a reload in one shell command:
-    -- `hyprctl plugin load` is synchronous, so && guarantees the reload happens
-    -- once both plugins have registered their config keys, which re-parses
-    -- cleanly and clears the overlay. hyprland.start does not re-fire on reload,
-    -- so this cannot loop.
-    -- hyprland already execs via /bin/sh -c, so && works directly.
-    -- The eDP-1 dance runs after the reload so nothing re-parses over it.
-
-    --hl.exec_cmd("hyprctl plugin load /home/pavel/Projects/hyprland-plugins/overview-bench/hdiag-tail/build/liboverview.so")
     hl.exec_cmd("hyprctl plugin load /home/pavel/Projects/hyprland-plugins/overview/build/liboverview.so")
     hl.exec_cmd("hyprctl plugin load /home/pavel/.config/hypr/scrollbar_fix/libscrollbar_fix.so")
-    hl.exec_cmd("hyprctl plugin load /home/pavel/.config/hypr/edp-disable-fix/libedp-disable-fix.so")
-    hl.exec_cmd("hyprctl plugin load /home/pavel/.config/hypr/clipboard_bridge/libclipboard_bridge.so")
+    hl.exec_cmd("hyprctl plugin load /home/pavel/.config/hypr/disabled-output-cleanup/libdisabled-output-cleanup.so")
     hl.exec_cmd("audio-default.sh")
+    hl.exec_cmd("clip-bridge")
 end)
 
-
--------------------------------
----- ENVIRONMENT VARIABLES ----
--------------------------------
-
-hl.env("XCURSOR_SIZE",    "24")
-hl.env("XCURSOR_THEME",   "LiOSV")
---hl.env("HYPRCURSOR_THEME", "Hackneyed Cursors")
---hl.env("HYPRCURSOR_SIZE", "24")
-
--- NVIDIA Wayland
-hl.env("LIBVA_DRIVER_NAME",        "nvidia")
-hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
-hl.env("__GL_GSYNC_ALLOWED",       "0")
-hl.env("__GL_VRR_ALLOWED",         "0")
 
 
 -----------------------
@@ -199,7 +199,7 @@ hl.config({
         expand_undersized_textures = true,
         icc_vcgt_enabled = false,
         keep_unmodified_copy = 0,
-        --new_render_scheduling = true,
+        new_render_scheduling = true,
         send_content_type = false,
         --use_fp16 = 0,
         --xp_mode = false
@@ -354,20 +354,20 @@ hl.curve("circle2",        { type = "bezier", points = { { 0,    0.3 }, { 0.35, 
 hl.animation({ leaf = "global",        enabled = true, speed = 2, bezier = "circle" })
 hl.animation({ leaf = "border",        enabled = true, speed = 2, bezier = "circle" })
 hl.animation({ leaf = "windows",       enabled = true, speed = 2, bezier = "circle" })
-hl.animation({ leaf = "windowsIn",     enabled = true, speed = 2, bezier = "circle", style = "popin 50%" })
-hl.animation({ leaf = "windowsOut",    enabled = true, speed = 2, bezier = "circle", style = "popin 50%" })
+hl.animation({ leaf = "windowsIn",     enabled = true, speed = 4, bezier = "circle", style = "popin 0%" })
+hl.animation({ leaf = "windowsOut",    enabled = true, speed = 4, bezier = "circle", style = "popin 0%" })
 hl.animation({ leaf = "windowsMove",   enabled = true, speed = 2, bezier = "circle" })  -- hyprexpo overview zoom: 200ms
 hl.animation({ leaf = "fadeIn",        enabled = false })   -- no fade on open, zoom only
 hl.animation({ leaf = "fadeOut",       enabled = true,  speed = 2, bezier = "circle" })   -- required: a closing window lives only while this runs
 hl.animation({ leaf = "fade",          enabled = true, speed = 2, bezier = "circle" })
 hl.animation({ leaf = "layers",        enabled = true, speed = 2, bezier = "circle" })
-hl.animation({ leaf = "layersIn",      enabled = true,  speed = 2, bezier = "circle", style = "popin 50%" })   -- zoom, not fade
-hl.animation({ leaf = "layersOut",     enabled = true,  speed = 2, bezier = "circle", style = "popin 50%" })   -- zoom, not fade
+hl.animation({ leaf = "layersIn",      enabled = true,  speed = 4, bezier = "circle", style = "popin 0%" })   -- zoom, not fade
+hl.animation({ leaf = "layersOut",     enabled = true,  speed = 4, bezier = "circle", style = "popin 0%" })   -- zoom, not fade
 hl.animation({ leaf = "fadeLayersIn",  enabled = false })   -- no alpha fade when a layer opens
 hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 2, bezier = "circle" })
 hl.animation({ leaf = "workspaces",    enabled = true, speed = 3, bezier = "circle" })  -- hyprtasking grid pan/zoom: 200ms
-hl.animation({ leaf = "workspacesIn",  enabled = true, speed = 3.5, bezier = "circle" })
-hl.animation({ leaf = "workspacesOut", enabled = true, speed = 3.5, bezier = "circle" })
+hl.animation({ leaf = "workspacesIn",  enabled = true, speed = 9.5, bezier = "circle" })
+hl.animation({ leaf = "workspacesOut", enabled = true, speed = 9.5, bezier = "circle" })
 hl.animation({ leaf = "zoomFactor",    enabled = true, speed = 2, bezier = "circle" })
 
 
@@ -551,23 +551,35 @@ hl.bind(M .. " + D",           hl.dsp.exec_cmd("launch-or-focus.sh -w 6 --single
 hl.bind(M .. " + A",           hl.dsp.exec_cmd("launch-or-focus.sh -w 7 --single-class yazi kitty --single-instance --listen-on=unix:@mykitty --class yazi yazi"))  -- binding_19
 hl.bind(M .. " + GRAVE",       hl.dsp.exec_cmd("launch-or-focus.sh -w 9 --single-class btm kitty --single-instance --listen-on=unix:@mykitty --class btm btm"))    -- binding_21
 hl.bind(M .. " + SHIFT + GRAVE", hl.dsp.exec_cmd("launch-or-focus.sh -w 8 --single-class btop kitty --single-instance --listen-on=unix:@mykitty --class btop btop")) -- binding_43
+hl.bind(M .. " + SPACE",       hl.dsp.exec_cmd("keyboard-layout-switcher.py"))
+hl.bind(M .. " + L",              hl.dsp.exec_cmd("hyprlock"))
+hl.bind(M .. " + R",              hl.dsp.exec_cmd("gpu-screen-recorder-gtk"))
 
 -- launch-or-focus helpers (compositor-agnostic script)
 hl.bind(M .. " + U",           hl.dsp.exec_cmd("kitty-launch-or-focus.sh yzf -u"))                       -- binding_24
-hl.bind(M .. " + I",           hl.dsp.exec_cmd("kitty-launch-or-focus.sh cliphist-images.sh"))            -- binding_25
+hl.bind(M .. " + I",           hl.dsp.exec_cmd("kitty-launch-or-focus.sh clipvault-images.sh"))            -- binding_25
 hl.bind(M .. " + K",           hl.dsp.exec_cmd("kitty-launch-or-focus.sh nasc"))                         -- binding_26
 hl.bind(M .. " + SHIFT + W",   hl.dsp.exec_cmd("kitty-launch-or-focus.sh impala"))                       -- binding_53
 hl.bind(M .. " + N",           hl.dsp.exec_cmd([[kitty-launch-or-focus.sh vpn-shell nyaazf.sh 'naruto|-"kun.hu"|(varyg dual)']])) -- binding_40
 
 -- Menus / pickers
-hl.bind(M .. " + V",           hl.dsp.exec_cmd("cliphist-menu.sh"))                                       -- binding_1
-hl.bind(M .. " + E",           hl.dsp.exec_cmd("emoji-picker.sh"))                                       -- binding_4
-hl.bind(M .. " + SHIFT + E",   hl.dsp.exec_cmd("nerdfont-picker.sh"))                                    -- binding_18
-hl.bind(M .. " + ALT + E",     hl.dsp.exec_cmd("unicode-picker.sh"))                                     -- binding_41
-hl.bind(M .. " + TAB",         hl.dsp.exec_cmd("rofi -show drun -show-icons"))                           -- binding_14
-hl.bind(M .. " + W",           hl.dsp.exec_cmd("iwmenu --launcher rofi"))                                -- binding_13
-hl.bind(M .. " + S",           hl.dsp.exec_cmd("alsa-switch"))                                           -- binding_6
-hl.bind(M .. " + SPACE",       hl.dsp.exec_cmd("keyboard-layout-switcher.py"))                           -- binding_12
+-- The menu scripts take -t '<terminal>' to show fzf in that terminal instead of
+-- rofi. The terminal must block until its window closes (hence
+-- --wait-for-single-instance-window-close): the script pastes / runs the chosen
+-- action only after that. --class picks the float-* window rule below.
+local function float_term(class)
+    return "kitty --single-instance --wait-for-single-instance-window-close --class " .. class
+end
+
+hl.bind(M .. " + V",           hl.dsp.exec_cmd("clipvault-text.sh"))
+hl.bind(M .. " + E",           hl.dsp.exec_cmd("emoji-picker.sh"))
+hl.bind(M .. " + SHIFT + E",   hl.dsp.exec_cmd("nerdfont-picker.sh"))
+hl.bind(M .. " + ALT + E",     hl.dsp.exec_cmd("unicode-picker.sh"))
+hl.bind(M .. " + TAB",         hl.dsp.exec_cmd("rofi -show drun -show-icons -theme adi-t2-s05-black.rasi"))
+hl.bind(M .. " + W",           hl.dsp.exec_cmd("iwmenu"))
+hl.bind(M .. " + S",           hl.dsp.exec_cmd("alsa-switch"))
+hl.bind(M .. " + SHIFT + Q",   hl.dsp.exec_cmd("power-menu-hyprland.sh"))
+
 
 -- Screenshot / capture
 hl.bind(M .. " + SHIFT + S",   hl.dsp.exec_cmd("dulcepan | wl-copy --type image/png"))                   -- binding_0
@@ -609,12 +621,6 @@ hl.bind(M .. " + ALT + CTRL + right", function() rotate_dp2(1) end)   -- binding
 -- first one matches, since the second release no longer has the full modmask.
 -- UNVERIFIED - these multi-mod combos still need a real keypress to confirm.
 
-
-
-
-hl.bind(M .. " + L",              hl.dsp.exec_cmd("hyprlock"))
-hl.bind(M .. " + SHIFT + Q",      hl.dsp.exec_cmd("power-menu-hyprland.sh"))
-hl.bind(M .. " + RETURN",         hl.dsp.exec_cmd("autostart.sh -w"))
 
 
 --------------------------------
@@ -712,21 +718,27 @@ hl.window_rule({
     border_size = 2,
 })
 
-hl.window_rule({
-    name  = "float-half",
-    match = { class = ".*float-half.*" },
-    float = true,
-    move  = "25% 0%",
-    size  = "50% 100%",
-})
-
-hl.window_rule({
-    name  = "float-full",
-    match = { class = ".*float-full.*" },
-    float = true,
-    move  = "0% 0%",
-    size  = "100% 100%",
-})
+-- Floating kitty windows for the menus (ported from wayfire.ini [window-rules]
+-- geometry_ppt x y w h, in percent of the output). move/size are muParser
+-- expressions (helpers/math/Expression.cpp): "%" is not part of that syntax,
+-- so percentages are written as monitor_w / monitor_h fractions.
+-- Rounding and border match the dashboard above.
+local function float_rule(name, x, y, w, h)
+    hl.window_rule({
+        name        = name,
+        match       = { class = ".*" .. name .. ".*" },
+        float       = true,
+        move        = ("monitor_w*%g monitor_h*%g"):format(x / 100, y / 100),
+        size        = ("monitor_w*%g monitor_h*%g"):format(w / 100, h / 100),
+        rounding    = 10,
+        border_size = 2,
+    })
+end
+float_rule("float-clip",  30, 20, 40, 60)   -- cliphist-menu.sh
+float_rule("float-slim",  37, 26, 26, 47)   -- emoji / nerdfont / unicode pickers, fsel
+float_rule("float-power", 45, 42, 10, 16)   -- power-menu-hyprland.sh
+float_rule("float-half",  25,  0, 50, 100)  -- alsa-switch (was "25% 0%" / "50% 100%")
+float_rule("float-full",   0,  0, 100, 100) -- (was "0% 0%" / "100% 100%")
 
 
 --------------------
@@ -736,27 +748,27 @@ hl.config({ debug = { disable_logs = false } })
 
 hl.bind("SUPER + O", function() hl.plugin.overview.toggle() end)
 hl.bind("SUPER + SHIFT + O", function() hl.plugin.overview.toggle_all() end)
-hl.config({ plugin = { overview = {
-    rows = 3,
-    columns = 3,
-    border_size = 2,
-    border_color = "#242424FF",
-    duration = "230ms circle",
-    skip_empty_workspaces = true,
-    fullsize_rendering = false,
-    grabbed_scale = 50,
-    preview_border_color = 0xcc404080,
-    preview_border_size = 3,
-    preview_border_radius = 8,
-    snapshot_switch = 0.6,
-    scaled_target = true,
-    overview_wait_timeout = 15,
-    overview_focus_timeout = 50,
-    switch_duration = "300ms circle",
-    switch_wait_timeout = 1000,
-    pool_buffers = 6,
-    flush_after_draw = false,
-} } })
+--hl.config({ plugin = { overview = {
+--    rows = 3,
+--    columns = 3,
+--    border_size = 2,
+--    border_color = "#242424FF",
+--    duration = "230ms circle",
+--    skip_empty_workspaces = true,
+--    fullsize_rendering = false,
+--    grabbed_scale = 50,
+--    preview_border_color = 0xcc404080,
+--    preview_border_size = 3,
+--    preview_border_radius = 0,
+--    snapshot_switch = 0.6,
+--    scaled_target = true,
+--    overview_wait_timeout = 15,
+--    overview_focus_timeout = 50,
+--    switch_duration = "300ms circle",
+--    switch_wait_timeout = 1000,
+--    pool_buffers = 6,
+--    flush_after_draw = false,
+--} } })
 
 hl.bind("SUPER + LEFT", function() hl.plugin.overview.move("left") end)
 hl.bind("SUPER + RIGHT", function() hl.plugin.overview.move("right") end)
@@ -767,27 +779,6 @@ hl.bind("SUPER + SHIFT + LEFT", function() hl.plugin.overview.move_window("left"
 hl.bind("SUPER + SHIFT + RIGHT", function() hl.plugin.overview.move_window("right") end)
 hl.bind("SUPER + SHIFT + UP", function() hl.plugin.overview.move_window("up") end)
 hl.bind("SUPER + SHIFT + DOWN", function() hl.plugin.overview.move_window("down") end)
-
-
-
-hl.config({ plugin = { clipboard_bridge = {
-    command = "cliphist -max-store-size 0 store",
-
-    clipboard = "regular",
-    xwayland = false,
-    persistence = true,
-    forward_sensitive = false,
-
-    mime_types = "image/jpeg,image/*,image/png,text/plain;charset=utf-8,UTF8_STRING,text/plain,*",
-    forward_all = false,
-
-    min_size = 0,
-    max_size = 0,
-    timeout_ms = 0,
-
-    excluded_apps = "",
-    excluded_patterns = "",
-} } })
 
 
 if hl.plugin.scrollbar_fix then

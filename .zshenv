@@ -4,6 +4,7 @@ export XDG_DATA_HOME="$HOME/.local/share"
 export XDG_CACHE_HOME="$HOME/.cache"
 export XDG_STATE_HOME="$HOME/.local/state"
 export EDITOR="subl"
+#export EDITOR="flow-open"
 export VISUAL="$EDITOR"
 export TERMINAL="kitty"
 export BROWSER="vivaldi"
@@ -29,6 +30,7 @@ export MOZ_DISABLE_RDD_SANDBOX=1
 export CUDA_DISABLE_PERF_BOOST=1
 export ELECTRON_OZONE_PLATFORM_HINT=auto
 export VIVALDI_FFMPEG_AUTO=0
+export WEBKIT_DISABLE_DMABUF_RENDERER=1
 
 export LD_LIBRARY_PATH=/home/pavel/Projects/wayfire-fix/wlroots/build
 

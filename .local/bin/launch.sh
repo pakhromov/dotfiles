@@ -54,11 +54,7 @@ export VIVALDI_FFMPEG_AUTO=0
 export WEBKIT_DISABLE_DMABUF_RENDERER=1
 
 export LD_LIBRARY_PATH=/home/pavel/Projects/wayfire-fix/wlroots/build
-export WAYFIRE_PLUGIN_PATH=/home/pavel/Projects/wayfire-plugins/wayfire-overview-plugin/references/wayfire/build/plugins/single_plugins
-#export WAYFIRE_PLUGIN_PATH=/home/pavel/Projects/wayfire-plugins/wayfire-overview-plugin/build-old-wayfire/src:/home/pavel/Projects/wayfire-fix/wayfire/build/plugins/window-rules:/home/pavel/Projects/wayfire-fix/wayfire/build/plugins/vswitch:/home/pavel/Projects/wayfire-fix/wayfire/build/plugins/expo
-
-#export WAYFIRE_DEFAULT_CONFIG_BACKEND=/home/pavel/Projects/wayfire-fix/wayfire/build/src/libdefault-config-backend.so
-#export WAYFIRE_PLUGIN_PATH=/home/pavel/Projects/wayfire-plugins/wayfire-overview-plugin/build-old-wayfire/src/:/home/pavel/Projects/wayfire-fix/wayfire/build/src:/home/pavel/Projects/wayfire-fix/wayfire/build/plugins/animate:/home/pavel/Projects/wayfire-fix/wayfire/build/plugins/blur:/home/pavel/Projects/wayfire-fix/wayfire/build/plugins/cube:/home/pavel/Projects/wayfire-fix/wayfire/build/plugins/decor:/home/pavel/Projects/wayfire-fix/wayfire/build/plugins/grid:/home/pavel/Projects/wayfire-fix/wayfire/build/plugins/ipc:/home/pavel/Projects/wayfire-fix/wayfire/build/plugins/ipc-rules:/home/pavel/Projects/wayfire-fix/wayfire/build/plugins/protocols:/home/pavel/Projects/wayfire-fix/wayfire/build/plugins/scale:/home/pavel/Projects/wayfire-fix/wayfire/build/plugins/single_plugins:/home/pavel/Projects/wayfire-fix/wayfire/build/plugins/tile:/home/pavel/Projects/wayfire-fix/wayfire/build/plugins/vswitch:/home/pavel/Projects/wayfire-fix/wayfire/build/plugins/window-rules:/home/pavel/Projects/wayfire-fix/wayfire/build/plugins/wm-actions:/home/pavel/Projects/wayfire-fix/wayfire/build/plugins/wobbly
+#export WAYFIRE_PLUGIN_PATH=/home/pavel/Projects/wayfire-plugins/wayfire-overview-plugin/references/wayfire/build/plugins/single_plugins
 #export WAYFIRE_PLUGIN_XML_PATH=/home/pavel/Projects/wayfire-plugins/wayfire-overview-plugin/metadata:/home/pavel/Projects/wayfire-fix/wayfire/metadata
 
 case "$compositor" in

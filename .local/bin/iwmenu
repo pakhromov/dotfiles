@@ -1,0 +1,75 @@
+#!/bin/bash
+# iwmenu wrapper; put it in ~/.local/bin so it shadows /usr/bin/iwmenu.
+#   iwmenu                        rofi script mode: one rofi window that stays
+#                                 open through every menu (~/.config/rofi/scripts/wifi)
+#   iwmenu -t '<terminal command>' iwmenu with fzf as its menu, inside that terminal, e.g.
+#       iwmenu -t 'kitty --single-instance --wait-for-single-instance-window-close --class float-half'
+#   iwmenu <anything else>        the real iwmenu, unchanged (the rofi wifi mode
+#                                 itself runs `iwmenu --launcher custom ...`)
+
+self=$(readlink -f "$0")
+
+# The real iwmenu: the next one on PATH that is not this file.
+real=
+while IFS= read -r p; do
+    [ "$(readlink -f "$p")" = "$self" ] && continue
+    real=$p; break
+done < <(type -ap iwmenu)
+[ -n "$real" ] || { echo "iwmenu: the real iwmenu is not installed" >&2; exit 1; }
+
+# One menu for iwmenu's custom launcher: rows on stdin, the choice on stdout,
+# a non-zero exit cancels. Runs in the terminal opened by -t.
+#   iwmenu --fzf-launcher [--pw] <hint...>
+fzf_launcher() {
+    local pw=0 hint reply
+    [ "${1:-}" = --pw ] && { pw=1; shift; }
+    hint="$*"
+    if (( pw )); then
+        # fzf cannot hide what is typed, so read the passphrase without echo.
+        # Enter on an empty line cancels.
+        printf '\033[2J\033[H\n  %s: ' "${hint:-Passphrase}" > /dev/tty
+        IFS= read -rs reply < /dev/tty || return 1
+        printf '\n' > /dev/tty
+        [ -n "$reply" ] || return 1
+        printf '%s\n' "$reply"
+        return 0
+    fi
+    # Look of the other fzf menus. Enter with nothing matching returns the
+    # typed text (needed for prompts without rows, e.g. a hidden SSID).
+    fzf --reverse --no-hscroll --height=100% \
+        --highlight-line \
+        --scroll-off 7 \
+        --info=inline-right \
+        --no-border \
+        --input-border \
+        --input-label " ${hint:-WIFI} " \
+        --prompt '> ' \
+        --pointer '>' \
+        --gutter '┃' \
+        --marker '┃' \
+        --ellipsis '  ' \
+        --scrollbar '' \
+        --separator '' \
+        --color fg:242,bg:233,hl:65,fg+:222,bg+:233,hl+:108 \
+        --color info:108,prompt:110,spinner:150,pointer:167,marker:65 \
+        --no-sort --exact \
+        --bind 'enter:accept-or-print-query,ctrl-d:delete-char'
+}
+
+case "${1:-}" in
+    "")
+        exec rofi -show wifi -modes wifi
+        ;;
+    -t)
+        term=${2:?usage: iwmenu [-t '<terminal command>']}
+        launcher="$(printf '%q' "$self") --fzf-launcher {password_flag:--pw} {hint}"
+        exec bash -c "$term \"\$@\"" _ "$real" --launcher custom --launcher-command "$launcher"
+        ;;
+    --fzf-launcher)
+        shift
+        fzf_launcher "$@"
+        ;;
+    *)
+        exec "$real" "$@"
+        ;;
+esac

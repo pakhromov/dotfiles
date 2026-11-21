@@ -93,8 +93,8 @@ memory have not been measured; operation counts are not timing benchmarks.
 
 ## Build and load
 
-Rebuilt and checked against Hyprland **0.57.1**
-(`acc1aa0bfd4bd575dcb0f76c35ccf12b660a1ab9`), plugin API **0.2**. Existing Lua
+Rebuilt and checked against Hyprland **0.57.2**
+(`11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947`), plugin API **0.2**. Existing Lua
 rules and click behavior are compatible; no configuration changes are required.
 
 ```sh
