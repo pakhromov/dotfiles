@@ -29,7 +29,7 @@
   --tabActiveFg: var(--accentFg);
   --tabInactiveBg: color-mix(in srgb, var(--bg) 25%, transparent);
   --tabInactiveFg: var(--fg);
-  --tabHoverBg: var(--hoverBg);
+  --tabHoverBg: var(--tabActiveBg);
   --unloadedTabFg: color-mix(in srgb, var(--tabInactiveFg) 50%, transparent);
 
   /* Tab separators: color, height, width */
@@ -40,7 +40,7 @@
   /* Tab top strip: active color, height, hovered color */
   --tabActiveStrip: #b1b9f9;
   --tabActiveStripHeight: 3px;
-  --tabHoverStrip: color-mix(in srgb, var(--tabActiveStrip) 50%, transparent);
+  --tabHoverStrip: var(--tabActiveStripUnfocused);
   /* Active tab strip color while the window is not focused */
   --tabActiveStripUnfocused: color-mix(in srgb, var(--tabActiveStrip) 60%, transparent);
 

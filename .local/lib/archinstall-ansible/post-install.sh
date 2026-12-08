@@ -55,8 +55,9 @@ yay -S --needed --noconfirm - <<'EOF'
 acestream-engine
 alsa-switch
 calendar-git
-cclip
 ccstatusline
+clip-bridge
+clipvault-bin
 clock-rs-git
 dulcepan-git
 flow-control-nightly-bin
@@ -87,6 +88,7 @@ shanns-liga-nerd-font
 shmooz
 sidex-bin
 surge-bin
+tennis-bin
 tparted-bin
 vala-rofi-polkit
 vpn-shell
@@ -96,7 +98,6 @@ wcm-git
 wlrctl
 xytz-bin
 yzf
-zzzclip
 EOF
 
 #broken packages

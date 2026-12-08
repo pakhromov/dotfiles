@@ -1,0 +1,26 @@
+theme = "skyline-top"
+[lock]
+auto_reload_config = false
+#hide_cursor = true
+
+[background]
+mode = "file"
+path = "/home/pavel/Pictures/pic/1363137.png"
+blur_strength = 0
+
+#[background.slideshow]
+#enabled = true
+#directory = "/home/pavel/Pictures/pic"
+#mode = "timed" #"lock_only"
+#order = "random"
+#change_every_seconds = 5
+
+[weather]
+enabled = true
+location = "Stockholm"
+refresh_minutes = 30
+unit = "celsius"
+
+[battery]
+enabled = true
+refresh_seconds = 90

@@ -22,6 +22,7 @@ git
 github-cli
 gpu-screen-recorder
 gpu-screen-recorder-gtk-git
+hyprland
 hyprlock
 hyprpicker
 img2pdf

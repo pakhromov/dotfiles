@@ -97,6 +97,15 @@ subl() {
   command subl "$@"
 }
 
+flow() {
+    printf '\033]1337;SetUserVar=FLOW=MQ==\a' > /dev/tty
+    {
+        /usr/bin/flow "$@"
+    } always {
+        printf '\033]1337;SetUserVar=FLOW\a' > /dev/tty
+    }
+}
+
 yay() {
   command yay "$@"
   rehash
@@ -210,6 +219,7 @@ alias clear="printf '\x1b[2J\x1b[3J\x1b[H'; _PROMPT_COUNT=0"
 alias r="sudo pacman -Rns"
 alias i="yay -S"
 alias s="subl"
+alias f="flow"
 alias b="exec btm"
 alias n="kitten notify"
 alias k="kitten show-key"
