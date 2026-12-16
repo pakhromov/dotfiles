@@ -23,8 +23,8 @@ github-cli
 gpu-screen-recorder
 gpu-screen-recorder-gtk-git
 hyprland
-hyprlock
 hyprpicker
+hyprshutdown
 img2pdf
 impala
 inotify-tools
@@ -80,8 +80,6 @@ trash-cli
 tree
 ublock-origin
 vala
-vivaldi
-vivaldi-ffmpeg-codecs
 wayfire-git
 wget
 wireplumber

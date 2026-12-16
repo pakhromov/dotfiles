@@ -109,7 +109,8 @@
         "type": "session-usage",
         "color": "blue",
         "metadata": {
-          "display": "progress-short"
+          "display": "progress-short",
+          "label": "5 hours: "
         }
       },
       {
@@ -139,6 +140,34 @@
         "type": "session-cost",
         "color": "green",
         "rawValue": true
+      },
+      {
+        "id": "a83d48ca-ffc9-4636-8fc7-87af88546b95",
+        "type": "separator"
+      },
+      {
+        "id": "1ba66679-e42e-453c-a73c-22b2c36a734f",
+        "type": "remote-control-status",
+        "color": "white"
+      },
+      {
+        "id": "a6363202-4d1d-4554-a7f7-e5eb42b4fb84",
+        "type": "separator"
+      },
+      {
+        "id": "c1954d1b-2121-4989-a1b4-f5c1cbbe65a9",
+        "type": "voice-status",
+        "color": "white"
+      },
+      {
+        "id": "acb639af-0e43-43ad-b8ec-47c0ee965056",
+        "type": "separator"
+      },
+      {
+        "id": "25077785-a373-4efc-9c5b-472d50254d53",
+        "type": "skills",
+        "rawValue": false,
+        "color": "brightCyan"
       }
     ],
     [
@@ -163,17 +192,25 @@
         "id": "7900cd6f-8185-4260-b423-6666f1934b07",
         "type": "weekly-reset-timer",
         "color": "cyan"
+      },
+      {
+        "id": "aa0418b2-8a64-4b03-9983-9850b53c3395",
+        "type": "separator"
+      },
+      {
+        "id": "8976314f-99b1-4104-a5bd-3c401055975e",
+        "type": "claude-status"
       }
     ]
   ],
-  "flexMode": "full-minus-40",
-  "compactThreshold": 60,
   "colorLevel": 1,
   "defaultPadding": "",
   "defaultPaddingSide": "both",
   "inheritSeparatorColors": false,
   "globalBold": false,
   "gitCacheTtlSeconds": 5,
+  "terminalWidthCacheTtlSeconds": 5,
+  "customCommandCacheTtlSeconds": 0,
   "minimalistMode": false,
   "powerline": {
     "enabled": false,
@@ -191,5 +228,13 @@
   "installation": {
     "method": "pinned",
     "installedVersion": "2.2.25"
+  },
+  "numberFormat": {
+    "cost": {
+      "style": "whole"
+    },
+    "percent": {
+      "style": "compact"
+    }
   }
 }

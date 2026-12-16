@@ -7,14 +7,14 @@ if [[ ${1-} == -t ]]; then
     trap 'exit 130' INT
     trap 'exit 143' TERM
     printf '\033]1337;SetUserVar=FLOW=MQ==\a' > /dev/tty 2>/dev/null
-    /usr/bin/flow "$@"
+    flow "$@"
     exit $?
 fi
 
 if [[ ${1-} == --run-editor ]]; then
     shift
     printf '\033]1337;SetUserVar=FLOW=MQ==\a' > /dev/tty 2>/dev/null
-    exec /usr/bin/flow "$@"
+    exec flow "$@"
 fi
 
 name=main
@@ -24,7 +24,7 @@ sock="$state/run/$name.sock"
 
 if ss -xlH | grep -qF "$sock"; then
     if (( $# )); then
-        /usr/bin/flow --connect "$name" --no-wait "$@" || exit
+        flow --connect "$name" --no-wait "$@" || exit
     fi
     exec kitty.py flow-open
 fi

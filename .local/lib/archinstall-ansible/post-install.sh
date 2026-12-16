@@ -71,6 +71,7 @@ lidm-bin
 lidm-systemd
 localsend-go-bin
 lore-bin
+lumine-capture-bin
 mako-daemonless
 mark-shot
 mcat-bin
@@ -91,6 +92,9 @@ surge-bin
 tennis-bin
 tparted-bin
 vala-rofi-polkit
+veila-bin
+vivaldi-snapshot
+vivaldi-snapshot-ffmpeg-codecs
 vpn-shell
 wayfire-plugins-extra-git
 wayscriber-bin

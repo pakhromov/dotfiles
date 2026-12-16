@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = vivaldi-snapshot
+
+[Action]
+Description = Disabling Vivaldi crash handler...
+When = PostTransaction
+Exec = /bin/cp /home/pavel/.local/lib/archinstall-ansible/root/opt/vivaldi-snapshot/chrome_crashpad_handler /opt/vivaldi-snapshot/chrome_crashpad_handler

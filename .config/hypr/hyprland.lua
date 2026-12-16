@@ -66,7 +66,7 @@ hl.config({
         gaps_out = 0,
         border_size = 0,
         resize_on_border = false,
-        allow_tearing = false,
+        allow_tearing = true,
         layout = "dwindle",
 
         col = {
@@ -155,6 +155,7 @@ hl.config({
         --animate_manual_resizes = true,
         --animate_mouse_windowdragging = true,
         disable_autoreload = true,
+        size_limits_tiled = true,
         --enable_swallow = true,
         --render_unfocused_fps = 1,
         force_default_wallpaper = 1,
@@ -297,8 +298,8 @@ local modifier_actions = {
 -- ESC: dismiss the top notification, otherwise pass the key to the application.
 hl.bind("ESCAPE",                 function() return escape_notification() end)
 -- Launchers
-hl.bind("SUPER + Z",              function() lof_browser("browser_regular", "setsid -f vivaldi", 2) end)
-hl.bind("SUPER + SHIFT + Z",      function() lof_browser("browser_private", "setsid -f vivaldi --incognito", 3) end)
+hl.bind("SUPER + Z",              function() lof_browser("browser_regular", "setsid -f vivaldi-snapshot", 2) end)
+hl.bind("SUPER + SHIFT + Z",      function() lof_browser("browser_private", "setsid -f vivaldi-snapshot --incognito", 3) end)
 hl.bind("SUPER + M",              function() lof("setsid -f mpv --player-operation-mode=pseudo-gui", ".*mpv$") end)
 hl.bind("SUPER + A",              hl.dsp.exec_cmd("kitty.py yazi"))
 hl.bind("SUPER + GRAVE",          hl.dsp.exec_cmd("kitty.py btm"))
@@ -376,8 +377,10 @@ hl.window_rule({ name = "yazi", match = { class = "^yazi$" },   workspace = "7" 
 hl.window_rule({ name = "btm",  match = { class = "^btm$" },    workspace = "9" })
 hl.window_rule({ name = "btop", match = { class = "^btop$" },   workspace = "8" })
 hl.window_rule({ name = "subl", match = { class = ".*subl.*" }, workspace = "4" })
+hl.window_rule({ name = "bf4",  match = { class = "^steam_app_default$", title = "^Battlefield 4$" }, immediate = true, fullscreen = true })
 hl.window_rule({ name = "flow", match = { class = ".*flow.*" }, workspace = "4" })
 hl.window_rule({ name = "mpv",  match = { class = ".*mpv.*" },  workspace = "5" })
+hl.window_rule({ name = "pwa-fake-fullscreen", match = { class = "^vivaldi-[a-p]{32}-.+$" }, fullscreen_state = "0 2" })
 hl.window_rule({ name = "suppress-maximize-events",  match = { class = ".*" }, suppress_event = "maximize" })
 hl.window_rule({ name = "float-by-class",            match = { class = ".*(float|mousam|gpu_screen_recorder).*" }, float = true, rounding = 10, border_size = 2 })
 
@@ -390,6 +393,12 @@ hl.window_rule({ name = "float-small", match = { class = ".*float-small.*" }, fl
 hl.window_rule({ name = "float-half",  match = { class = ".*float-half.*" },  float = true, move = "monitor_w*0.25 monitor_h*0", size = "monitor_w*0.5 monitor_h*1", rounding = 10, border_size = 2 })
 hl.window_rule({ name = "float-full",  match = { class = ".*float-full.*" },  float = true, move = "monitor_w*0 monitor_h*0", size = "monitor_w*1 monitor_h*1", rounding = 10, border_size = 2 })
 
+hl.window_rule({
+    name = "monstar-size",
+    match = { class = "^dev\\.rockorager\\.monstar$" },
+    tile = true,
+    min_size = "1 1081",
+})
 
 --------------------
 ---- PLUGINS ----
@@ -433,7 +442,7 @@ hl.bind("SUPER + SHIFT + DOWN", function() hl.plugin.overview.move_window("down"
 
 if hl.plugin.scrollbar_fix then
     hl.plugin.scrollbar_fix.rule({
-        app = "vivaldi-stable",
+        app = "vivaldi-snapshot",
         scrollbar_width = 17,
         gap_top = 80,
         gap_bottom = 15,
