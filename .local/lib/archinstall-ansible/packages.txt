@@ -23,8 +23,6 @@ github-cli
 gpu-screen-recorder
 gpu-screen-recorder-gtk-git
 hyprland
-hyprpicker
-hyprshutdown
 img2pdf
 impala
 inotify-tools

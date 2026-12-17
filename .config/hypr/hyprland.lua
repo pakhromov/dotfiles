@@ -335,12 +335,12 @@ hl.bind("SUPER + ALT + E",        hl.dsp.exec_cmd("unicode-picker.sh"))
 hl.bind("SUPER + TAB",            hl.dsp.exec_cmd("rofi -show drun -show-icons"))
 hl.bind("SUPER + W",              hl.dsp.exec_cmd("iwmenu --launcher rofi"))
 hl.bind("SUPER + S",              hl.dsp.exec_cmd("alsa-switch"))
-hl.bind("SUPER + SHIFT + Q",      hl.dsp.exec_cmd("power-menu-hyprland.sh"))
+hl.bind("SUPER + SHIFT + Q",      hl.dsp.exec_cmd("power-menu.sh"))
 
 
 -- Screenshot / capture
 hl.bind("SUPER + SHIFT + S",      hl.dsp.exec_cmd("lumine-capture"))
-hl.bind("SUPER + SHIFT + D",      hl.dsp.exec_cmd("hyprpicker -a"))
+hl.bind("SUPER + SHIFT + D",      hl.dsp.exec_cmd("way-magnitator -p -a --grid --offset --once --border-width 4 --zoom 10"))
 hl.bind("SUPER + SHIFT + A",      hl.dsp.exec_cmd([[lumine-capture -t o -n | tesseract - stdout -l swe 2>/dev/null | wl-copy && notify-send -a osd -t 2000 "$(wl-paste)"]]))
 
 -- Mic volume (repeatable, like wayfire's repeatable_binding_*)

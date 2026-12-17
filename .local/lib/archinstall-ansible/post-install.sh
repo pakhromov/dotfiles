@@ -96,6 +96,7 @@ veila-bin
 vivaldi-snapshot
 vivaldi-snapshot-ffmpeg-codecs
 vpn-shell
+way-magnitator-bin
 wayfire-plugins-extra-git
 wayscriber-bin
 wcm-git
